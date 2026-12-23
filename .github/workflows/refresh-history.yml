@@ -1,0 +1,29 @@
+name: Refresh history
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p out
+          bash history/fetch.sh "$GITHUB_REPOSITORY_OWNER"
+          python3 history/history.py out
+        env:
+          GH_TOKEN: ${{ github.token }}
+      # Images go to their own single-commit branch, so main only ever has hand-made commits.
+      - run: |
+          cd out
+          git init -q -b output
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add .
+          git commit -qm 'refresh history'
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" output
+        env:
+          GH_TOKEN: ${{ github.token }}
